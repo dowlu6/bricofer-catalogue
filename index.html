@@ -1676,10 +1676,35 @@ document.getElementById("products").style.display = "block";
 }
 afficherProduits();
 });
+    let photosProduitActuelles = [];
+let indexPhotoActuelle = 0;
+
+function changerPhotoProduit(direction) {
+    indexPhotoActuelle += direction;
+
+    if (indexPhotoActuelle >= photosProduitActuelles.length) {
+        indexPhotoActuelle = 0;
+    }
+
+    if (indexPhotoActuelle < 0) {
+        indexPhotoActuelle = photosProduitActuelles.length - 1;
+    }
+
+    document.getElementById("photo-principale").src =
+        photosProduitActuelles[indexPhotoActuelle];
+
+    document.getElementById("compteur-photos").textContent =
+        (indexPhotoActuelle + 1) + " / " + photosProduitActuelles.length;
+}
 
 function ouvrirFicheProduit(reference) {
     const produit = produits.find(p => p.reference === reference);
     if (!produit) return;
+    photosProduitActuelles = produit.images && produit.images.length
+        ? produit.images
+        : (produit.image ? [produit.image] : []);
+
+    indexPhotoActuelle = 0;
 
     document.getElementById("products").innerHTML = `
         <button onclick="afficherProduits()" style="margin-bottom:14px; padding:7px 11px; border:0; border-radius:6px; background:#1f2937; color:white; font-size:13px; cursor:pointer;">
@@ -1687,9 +1712,26 @@ function ouvrirFicheProduit(reference) {
         </button>
 
         <div class="product" style="display:block; padding:20px;">
-            ${produit.image
-                ? `<img src="${produit.image}" alt="${produit.nom}" style="width:100%; max-height:350px; object-fit:contain;">`
-                : ""}
+          ${photosProduitActuelles.length ? `
+    <div style="text-align:center; margin-bottom:20px;">
+        <img
+            id="photo-principale"
+            src="${photosProduitActuelles[0]}"
+            alt="${produit.nom}"
+            style="width:100%; max-height:350px; object-fit:contain;"
+        >
+
+        ${photosProduitActuelles.length > 1 ? `
+            <div style="display:flex; align-items:center; justify-content:center; gap:25px; margin-top:12px;">
+                <button onclick="changerPhotoProduit(-1)" style="padding:10px 18px; font-size:22px; cursor:pointer;">❮</button>
+
+                <span id="compteur-photos">1 / ${photosProduitActuelles.length}</span>
+
+                <button onclick="changerPhotoProduit(1)" style="padding:10px 18px; font-size:22px; cursor:pointer;">❯</button>
+            </div>
+        ` : ""}
+    </div>
+` : ""}
 
             ${produit.categorie === "Destockage" && produit.nouveauPrix ? `
                 <div style="background:#fff1f1; border:2px solid #dc2626; border-radius:12px; padding:18px; margin:18px 0; text-align:center;">
