@@ -1579,6 +1579,53 @@ function afficherMarque(marque, largeur = 100) {
 }
 
 let categorieActuelle = "Tous";
+let marqueActuelle = "";
+let marquesCategorieActuelle = [];
+
+function afficherLogoOuNomMarque(marque, largeur = 120) {
+    const logo = logosMarques[marque];
+
+    if (logo) {
+        return `<img src="${logo}" alt="${marque}" style="width:${largeur}px; height:55px; object-fit:contain;">`;
+    }
+
+    return `<span style="font-weight:bold; font-size:16px;">${marque}</span>`;
+}
+
+function afficherMarquesCategorie(categorie) {
+    const zone = document.getElementById("products");
+
+    marquesCategorieActuelle = [
+        ...new Set(
+            produits
+                .filter(p => p.categorie === categorie && p.marque)
+                .map(p => p.marque.trim())
+        )
+    ].sort((a, b) => a.localeCompare(b, "fr"));
+
+    marqueActuelle = "";
+
+    zone.innerHTML = `
+        <button onclick="retourAccueil()" style="margin-bottom:16px; padding:12px 18px; border:0; border-radius:8px; background:#1f2937; color:white; cursor:pointer;">
+            ← Accueil
+        </button>
+
+        <h2 style="text-align:center;">Choisir une marque - ${categorie}</h2>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:14px;">
+            ${marquesCategorieActuelle.map((marque, index) => `
+                <button onclick="choisirMarque(${index})" style="min-height:100px; padding:12px; background:white; border:1px solid #d1d5db; border-radius:10px; cursor:pointer;">
+                    ${afficherLogoOuNomMarque(marque)}
+                </button>
+            `).join("")}
+        </div>
+    `;
+}
+
+function choisirMarque(index) {
+    marqueActuelle = marquesCategorieActuelle[index];
+    afficherProduits();
+}
 function afficherPrixPersonnalise(produit, emplacement) {
 
     if (produit.categorie === "Destockage") return "";
@@ -1624,21 +1671,26 @@ function afficherProduits() {
     const zone = document.getElementById("products");
 
     const resultats = produits.filter(produit => {
-        const correspondCategorie =
-            categorieActuelle === "Tous" ||
-            produit.categorie === categorieActuelle;
+    const correspondCategorie =
+    categorieActuelle === "Tous" ||
+    produit.categorie === categorieActuelle;
 
-        const correspondRecherche =
-            produit.nom.toLowerCase().includes(recherche) ||
-            produit.reference.toLowerCase().includes(recherche);
+const correspondMarque =
+    marqueActuelle === "" ||
+    produit.marque === marqueActuelle;
 
-        return correspondCategorie && correspondRecherche;
+const correspondRecherche =
+    produit.nom.toLowerCase().includes(recherche) ||
+    produit.reference.toLowerCase().includes(recherche);
+
+return correspondCategorie && correspondMarque && correspondRecherche;
     });
 
     zone.innerHTML = `
-        <button onclick="retourAccueil()" style="margin-bottom:16px; padding:12px 18px; border:0; border-radius:8px; background:#1f2937; color:white; font-size:16px; cursor:pointer;">
-            ← Accueil
-        </button>
+        ${marqueActuelle
+    ? `<button onclick="afficherMarquesCategorie(categorieActuelle)" style="margin-bottom:16px; padding:12px 18px; border:0; border-radius:8px; background:#1f2937; color:white; font-size:16px; cursor:pointer;">← Marques</button>`
+    : `<button onclick="retourAccueil()" style="margin-bottom:16px; padding:12px 18px; border:0; border-radius:8px; background:#1f2937; color:white; font-size:16px; cursor:pointer;">← Accueil</button>`
+}
     `;
 
     if (resultats.length === 0) {
@@ -1716,11 +1768,18 @@ ${afficherPrixPersonnalise(produit, "vignette")}
     });
 }
 
-    function filterProducts(categorie) {
-categorieActuelle = categorie;
-document.getElementById("accueil-categories").style.display = "none";
-document.getElementById("products").style.display = "block";
-afficherProduits();
+function filterProducts(categorie) {
+    categorieActuelle = categorie;
+    marqueActuelle = "";
+
+    document.getElementById("accueil-categories").style.display = "none";
+    document.getElementById("products").style.display = "block";
+
+    if (["Outillage", "EPI", "Consommables", "Chaussures"].includes(categorie)) {
+        afficherMarquesCategorie(categorie);
+    } else {
+        afficherProduits();
+    }
 }
 
 function retourAccueil() {
@@ -1728,6 +1787,8 @@ document.getElementById("products").style.display = "none";
 document.getElementById("accueil-categories").style.display = "block";
 document.getElementById("search").value = "";
 categorieActuelle = "Tous";
+marqueActuelle = "";
+marquesCategorieActuelle = [];
 }
 
 document.getElementById("search").addEventListener("input", function () {
